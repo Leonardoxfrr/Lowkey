@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 import airpods
-import podminutes as ui
+import lowkey as ui
 from test_airpods import frame
 
 
@@ -48,6 +48,20 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(w.notice_title.text(), "AirPods battery low")
         w.notice.findChild(ui.QPushButton).click()
         self.assertFalse(w.notice.isVisible())
+
+    def test_exe_settings_survive_relaunch(self):
+        with (tempfile.TemporaryDirectory() as folder,
+              patch.dict(os.environ, LOCALAPPDATA=folder),
+              patch.object(ui.sys, "frozen", True, create=True),
+              patch.object(ui.Window, "tray_setup")):
+            for expected in (30, 45):
+                w = ui.Window()
+                w.tray = Mock()
+                self.assertEqual(w.estimate.threshold, expected)
+                w.alert.setCurrentIndex(w.alert.findData(45))
+                w.notice.deleteLater()
+                w.deleteLater()
+            self.assertTrue((Path(folder) / "Lowkey" / "settings.ini").is_file())
 
     def test_old_settings_and_missing_value(self):
         w = self.w

@@ -1,6 +1,7 @@
-"""PodMinutes for Windows. Run Start.cmd to launch the app."""
+"""Lowkey for Windows. Launch Lowkey.exe or run Start.cmd from source."""
 import asyncio
 import math
+import os
 import sys
 import time
 from pathlib import Path
@@ -15,13 +16,20 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout,
 
 from airpods import Estimate, INTERVAL, query, receiver
 
-TITLE = "PodMinutes"
-APP_ID = "PodMinutes.Windows.Pro2"
+TITLE = "Lowkey"
+APP_ID = "Leonardoxfrr.Lowkey.AirPodsPro2"
 PAUSE_SECONDS = 90
 PARTS = ("Left", "Right", "Case")
 CENTER = Qt.AlignmentFlag.AlignCenter
 LIGHT = ("#f3f5f5", "#fdfefe", "#192321", "#50605d", "#dce3e1", "#087453")
 DARK = ("#141718", "#202425", "#eff4f2", "#b4bfbc", "#383f3d", "#71dbb0")
+
+
+def settings_path():
+    if getattr(sys, "frozen", False):
+        # A one-file executable unpacks into a temporary directory on each run.
+        return Path(os.environ["LOCALAPPDATA"]) / TITLE / "settings.ini"
+    return Path(__file__).with_name("settings.ini")
 
 
 def clock(ts):
@@ -152,8 +160,7 @@ class Window(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.setFixedSize(512, 520)
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, False)
-        self.settings = QSettings(str(Path(__file__).with_name("settings.ini")),
-                                  QSettings.Format.IniFormat)
+        self.settings = QSettings(str(settings_path()), QSettings.Format.IniFormat)
         if self.settings.contains("initial_percent"):
             self.settings.remove("initial_percent")
             self.settings.sync()
@@ -355,7 +362,7 @@ class Window(QWidget):
         self.tray.setToolTip(TITLE)
         self.tray.show()
         if not self.tray.isSystemTrayAvailable():
-            self.foot.setText("Closing this window quits PodMinutes")
+            self.foot.setText("Closing this window quits Lowkey")
 
     def tray_clicked(self, reason):
         if reason in (QSystemTrayIcon.ActivationReason.Trigger,
@@ -385,7 +392,7 @@ class Window(QWidget):
             self.refresh()
 
     def test_message(self):
-        self.notify("PodMinutes test alert",
+        self.notify("Lowkey test alert",
                     f"Alert set for about {duration(self.estimate.threshold)} remaining")
 
     def notify(self, title, message):
@@ -482,7 +489,7 @@ class Window(QWidget):
             self.estimate.signal_lost(now)
             self.reading = None
             if not was_connected and not self.isVisible():
-                self.notify("No battery reading yet", "Open the case near your PC. PodMinutes will keep checking.")
+                self.notify("No battery reading yet", "Open the case near your PC. Lowkey will keep checking.")
         elif status == "error":
             # A timeout does not confirm a disconnect. Keep the existing alert state.
             self.reading = None
