@@ -1,24 +1,40 @@
-# Lowkey – AirPods Pro 2 Battery Monitor for Windows
-
-**How much listening time do your AirPods have left?** Lowkey reads your AirPods Pro 2 battery on Windows, estimates the time left and warns you when you have about 30 minutes remaining.
-
-**[Download Lowkey.exe for Windows x64](https://github.com/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/releases/latest/download/Lowkey.exe)** · [Release notes and checksum](https://github.com/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/releases/latest) · [Troubleshooting](#troubleshooting)
-
-One file. No Python installation or administrator access required.
+<h1 align="center">
+  <img src="screenshots/lowkey.png" width="42" align="absmiddle" alt=""> Lowkey
+</h1>
 
 <p align="center">
-  <img src="screenshots/listening.png" width="47%" alt="Light mode showing three hours left, with the left earbud at 60% and the right at 70%">
-  <img src="screenshots/low-battery.png" width="47%" alt="Dark mode with an orange dial at the 30-minute alert threshold">
+  <strong>AirPods Pro 2 battery monitor for Windows</strong><br>
+  See estimated listening time and get battery alerts.
 </p>
 
-The screenshots show the actual Windows app with sample readings. Lowkey follows your Windows light or dark theme.
+<p align="center">
+  <a href="https://github.com/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/releases/latest/download/Lowkey.exe"><img src="screenshots/download.svg" width="384" alt="Download Lowkey.exe for Windows x64"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/releases/latest"><img src="https://img.shields.io/github/v/release/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows?label=Release&amp;logo=github&amp;logoColor=white&amp;labelColor=263632&amp;color=087453" alt="Latest GitHub release"></a> <a href="https://github.com/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/releases/latest"><img src="https://img.shields.io/github/downloads/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/latest/Lowkey.exe?label=Downloads&amp;labelColor=263632&amp;color=087453" alt="EXE downloads for the latest release"></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/Windows-x64-2266A4?labelColor=263632" alt="Windows x64"></a> <a href="#how-the-estimate-works"><img src="https://img.shields.io/badge/Bluetooth-LE-2266A4?logo=bluetooth&amp;logoColor=white&amp;labelColor=263632" alt="Bluetooth Low Energy"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="https://github.com/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/releases/latest">Release notes</a> &nbsp;·&nbsp;
+  <a href="#troubleshooting">Troubleshooting</a>
+</p>
+
+<p align="center">
+  <img src="screenshots/listening.png" width="368" alt="Light mode showing three hours left, with the left earbud at 60% and the right at 70%">
+  <img src="screenshots/low-battery.png" width="368" alt="Dark mode with an orange dial at the 30-minute alert threshold">
+</p>
+
+<p align="center"><sub>Sample readings in light and dark mode.</sub></p>
 
 ## Quick start
 
-You'll need AirPods Pro 2 and a 64-bit Windows PC with Bluetooth Low Energy. Tested on Windows 11 x64.
+**No Python or administrator access required.** You'll need AirPods Pro 2 and a 64-bit Windows PC with Bluetooth Low Energy. Lowkey follows your Windows theme. Tested on Windows 11 x64.
 
-1. Download **Lowkey.exe** above and save it somewhere permanent. The GitHub source archives are for developers.
-2. Double-click **Lowkey.exe**. The first launch may take a few seconds. This release is unsigned, so Windows may show a publisher warning.
+1. [Download **Lowkey.exe**](https://github.com/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/releases/latest/download/Lowkey.exe) and save it somewhere permanent. The GitHub source archives are for developers.
+2. Double-click **Lowkey.exe**. The first launch may take a few seconds. This release is unsigned, so Windows may show a publisher warning. The [release notes](https://github.com/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/releases/latest) include the SHA-256 checksum.
 3. Open your AirPods case near the PC and connect the earbuds to Windows. Their Bluetooth name must contain `AirPods Pro`.
 4. Select **Check now** or press **F5**. If the first reading takes a while, leave Lowkey open and briefly open the case again.
 
