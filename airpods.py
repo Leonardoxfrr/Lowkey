@@ -2,8 +2,8 @@
 import asyncio
 import re
 import time
-from dataclasses import dataclass, replace
-from threading import Lock
+from dataclasses import dataclass, field, replace
+from threading import Event, Lock
 
 INTERVAL = 600
 WINDOWS_BATTERY = "{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2"
@@ -16,7 +16,7 @@ class Reading:
     levels: tuple[int | None, int | None, int | None]
     charging: tuple[bool, bool, bool]
     active: tuple[bool, bool]
-    measured: float = 0
+    measured: float = field(default=0, compare=False)
 
     @property
     def weakest(self):
@@ -76,6 +76,7 @@ class Receiver:
         self.device_id = None
         self.packets = {}
         self.lock = Lock()
+        self.updated = Event()
 
     def start(self):
         from winrt.windows.devices.bluetooth.advertisement import (
@@ -114,10 +115,17 @@ class Receiver:
         reading = decode(data)
         if reading:
             with self.lock:
+                previous = self.packets.get(address)
+                if previous and now < previous.measured:
+                    return
                 self.packets[address] = replace(reading, measured=now)
+                # Coalesce repeated advertisements, but notice a returning signal.
+                if previous is None or previous != reading or now - previous.measured > 5:
+                    self.updated.set()
 
     def recent(self, now):
         with self.lock:
+            self.updated.clear()
             self.packets = {a: r for a, r in self.packets.items()
                             if 0 <= now - r.measured <= 60}
             latest = max((r.measured for r in self.packets.values()), default=0)
@@ -125,6 +133,7 @@ class Receiver:
 
     def clear(self):
         with self.lock:
+            self.updated.clear()
             self.packets.clear()
             self.device_id = None
 
