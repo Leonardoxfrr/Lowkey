@@ -12,3 +12,7 @@ __pycache__/
 .idea/
 .vscode/
 Thumbs.db
+build/
+dist/
+*.spec
+*.exe

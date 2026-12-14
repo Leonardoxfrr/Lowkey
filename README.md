@@ -1,26 +1,30 @@
-# PodMinutes
+# Lowkey
 
-**How much listening time do your AirPods have left?** PodMinutes reads your AirPods Pro 2 battery on Windows, estimates the time left and warns you when you have about 30 minutes remaining.
+**How much listening time do your AirPods have left?** Lowkey reads your AirPods Pro 2 battery on Windows, estimates the time left and warns you when you have about 30 minutes remaining.
 
-**[Download the ZIP](https://github.com/Leonardoxfrr/PodMinutes/archive/refs/heads/main.zip)** · [Quick start](#quick-start) · [Troubleshooting](#troubleshooting)
+**[Download Lowkey.exe for Windows x64](https://github.com/Leonardoxfrr/Lowkey/releases/latest/download/Lowkey.exe)** · [Release notes and checksum](https://github.com/Leonardoxfrr/Lowkey/releases/latest) · [Troubleshooting](#troubleshooting)
+
+One file. No Python installation or administrator access required.
 
 <p align="center">
   <img src="screenshots/listening.png" width="47%" alt="Light mode showing three hours left, with the left earbud at 60% and the right at 70%">
   <img src="screenshots/low-battery.png" width="47%" alt="Dark mode with an orange dial at the 30-minute alert threshold">
 </p>
 
-The screenshots show the actual Windows app with sample readings. PodMinutes follows your Windows light or dark theme.
+The screenshots show the actual Windows app with sample readings. Lowkey follows your Windows light or dark theme.
 
 ## Quick start
 
-You'll need a Windows PC with Bluetooth Low Energy, AirPods Pro 2 and [Python 3.12 for Windows](https://www.python.org/downloads/release/python-31210/) with the Python launcher. Tested on Windows 11 with 64-bit Python 3.12.
+You'll need AirPods Pro 2 and a 64-bit Windows PC with Bluetooth Low Energy. Tested on Windows 11 x64.
 
-1. Download the ZIP above and choose **Extract All**. Keep the extracted folder somewhere permanent.
-2. Double-click **Start.cmd**. The first launch needs internet access to install the Python packages in a local `.venv` folder.
+1. Download **Lowkey.exe** above and save it somewhere permanent. The GitHub source archives are for developers.
+2. Double-click **Lowkey.exe**. The first launch may take a few seconds. This release is unsigned, so Windows may show a publisher warning.
 3. Open your AirPods case near the PC and connect the earbuds to Windows. Their Bluetooth name must contain `AirPods Pro`.
-4. Select **Check now** or press **F5**. If the first reading takes a while, leave PodMinutes open and briefly open the case again.
+4. Select **Check now** or press **F5**. If the first reading takes a while, leave Lowkey open and briefly open the case again.
 
 Close the window to keep monitoring in the system tray. Click the headphone icon to reopen it. Right-click the icon and select **Quit** to stop monitoring.
+
+**Updating** · Quit Lowkey from the tray, then replace the old EXE with the new one. Your preferences stay on this PC. If you used PodMinutes, quit it and remove its old startup shortcut before switching.
 
 ## Set up your alert
 
@@ -36,7 +40,7 @@ The alert appears at the bottom right of your primary screen without taking keyb
 
 ## How the estimate works
 
-PodMinutes listens for Bluetooth broadcasts, including the brief packets sent when you open the case. It checks the connection about every 30 seconds. When fresh data is missing, it runs an active scan on connection and every 10 minutes. Windows can also supply a single battery level.
+Lowkey listens for Bluetooth broadcasts, including the brief packets sent when you open the case. It checks the connection about every 30 seconds. When fresh data is missing, it runs an active scan on connection and every 10 minutes. Windows can also supply a single battery level.
 
 - **Bluetooth** reports the earbuds in 10% steps. The active earbud with the lower charge determines the estimate. The case battery never counts toward listening time.
 - **Windows** means Windows supplied a combined reading. Individual levels may be unavailable.
@@ -49,29 +53,39 @@ With the default five-hour setting, 60% means roughly three hours. Calls, volume
 | What you see | What to try |
 | --- | --- |
 | **Waiting for AirPods** | Check the device name and make sure Windows shows the AirPods as connected. |
-| **No battery data** | Start PodMinutes before opening the case, move the case closer and press **F5**. Some adapters receive audio but no usable battery packets. |
+| **No battery data** | Start Lowkey before opening the case, move the case closer and press **F5**. Some adapters receive audio but no usable battery packets. |
 | **Multiple signals** | Move other AirPods away from the PC. Similar nearby pairs cannot always be distinguished. |
 | **No reading** under Case | Open the case near the PC. Missing case data does not prevent an earbud estimate. |
-| The launcher closes or setup fails | Run `py -3.12 --version` in a terminal. If it fails, install Python 3.12 with the launcher. Then run **Start.cmd** again. |
+| No EXE in the ZIP | Get **Lowkey.exe** from the [release assets](https://github.com/Leonardoxfrr/Lowkey/releases/latest). |
 
 ## Start with Windows (optional)
 
-Run **Start.cmd** once first. Then press **Win + R**, type `shell:startup` and press Enter. Create a shortcut in that folder with this target, replacing both example paths with your extracted folder.
+Press **Win + R**, type `shell:startup` and press Enter. Right-click in the folder, choose **New → Shortcut** and use the path to your copy of Lowkey.exe followed by `--tray`. Replace the folder in this example with your own.
 
 ```text
-"C:\Apps\PodMinutes\.venv\Scripts\pythonw.exe" "C:\Apps\PodMinutes\podminutes.py" --tray
+"C:\Apps\Lowkey\Lowkey.exe" --tray
 ```
 
-The shortcut starts PodMinutes in the tray at sign-in. Remove the shortcut to disable automatic startup.
+The shortcut starts Lowkey in the tray at sign-in. Remove the shortcut to disable automatic startup.
 
-## Privacy and development
+## Privacy
 
-Battery readings and device addresses stay in memory. PodMinutes saves your two preferences in `settings.ini` beside the script. It does not upload readings, change pairing or install Bluetooth drivers.
+Battery readings and device addresses stay in memory. The EXE stores your two preferences in `%LOCALAPPDATA%\Lowkey\settings.ini`. Lowkey does not upload readings, change pairing or install Bluetooth drivers.
 
-To run the tests after setup, open PowerShell in the extracted folder. The tests simulate Windows devices and radio packets, so you can leave your AirPods disconnected.
+## Run from source or build the EXE
+
+Only developers need [Python 3.12 for Windows x64](https://www.python.org/downloads/release/python-31210/) with the Python launcher. Extract the [source ZIP](https://github.com/Leonardoxfrr/Lowkey/archive/refs/heads/main.zip) and double-click **Start.cmd**. It installs dependencies in `.venv` on first launch. The source version keeps `settings.ini` beside the script.
+
+To run the tests and create `dist\Lowkey.exe`, open PowerShell in the source folder. The tests simulate Windows devices and radio packets.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest -v
+.\.venv\Scripts\python.exe -m pip install PyInstaller==6.22.3
+.\.venv\Scripts\python.exe -m PyInstaller --onefile --windowed --noupx --name Lowkey --icon Lowkey.ico --version-file version.txt lowkey.py
 ```
 
-The decoder draws on the [AirPods BLE message format](https://github.com/f-fritz/ha-airpods-bridge#how-the-decoding-works) and [PodDeck field notes](https://mrtz.app/work/poddeck/). PodMinutes is an independent project and is not affiliated with Apple.
+## Credits and dependencies
+
+The Windows build includes Python, Bleak, PyWinRT and Qt for Python. See [third-party notices](https://github.com/Leonardoxfrr/Lowkey/releases/latest/download/THIRD-PARTY-NOTICES.txt) for licenses and source links. To use a modified Qt library, install your compatible PySide6 and Shiboken6 builds into the build environment and rerun the PyInstaller command.
+
+The decoder draws on the [AirPods BLE message format](https://github.com/f-fritz/ha-airpods-bridge#how-the-decoding-works) and [PodDeck field notes](https://mrtz.app/work/poddeck/). Lowkey is an independent project and is not affiliated with Apple.
