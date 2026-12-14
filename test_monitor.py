@@ -98,11 +98,59 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(int(w.settings.value("alert_minutes")), 20)
         with patch.object(w, "poll") as poll:
             QTest.keyClick(w, ui.Qt.Key.Key_F5)
-            poll.assert_called_once_with(True)
-            w.received("offline", None)
-            QTest.keyClick(w, ui.Qt.Key.Key_F5)
-            self.assertEqual(poll.call_count, 2)
+            poll.assert_not_called()
+        self.assertEqual([b.text() for b in w.findChildren(ui.QPushButton)], ["Test alert"])
         w.hide()
+
+    def test_automatic_update_in_tray(self):
+        w = self.w
+        self.assertFalse(w.isVisible())
+        self.assertLessEqual(w.timer.interval(), 1000)
+        w.received("windows", 60)
+        due = w.next_scan
+        pod = SimpleNamespace(name="AirPods Pro", id="A", properties={})
+        with (patch.object(airpods.receiver, "start"),
+              patch("winrt.windows.devices.bluetooth.BluetoothDevice"),
+              patch("winrt.windows.devices.enumeration.DeviceInformation") as info,
+              patch("bleak.BleakScanner") as scanner,
+              patch.object(ui.QThreadPool, "globalInstance") as pool):
+            info.find_all_async = AsyncMock(return_value=[pod])
+            pool.return_value.start.side_effect = lambda job: job()
+            w.tick()
+            pool.return_value.start.assert_not_called()
+            for value in (0x55, 0x21):
+                airpods.receiver.store(1, -48, frame(0x2A, value), time.time())
+            w.timer.timeout.emit()
+            self.assertEqual([v.text() for v in w.values], ["10%", "20%", "No reading"])
+            self.assertEqual(w.headline.accessibleName(), "30 min")
+            self.assertEqual(w.next_scan, due)
+            w.notify.assert_called_once()
+            airpods.receiver.store(1, -48, frame(0x2A, 0x21), time.time())
+            w.tick()
+            pool.return_value.start.assert_called_once()
+            scanner.assert_not_called()
+            info.find_all_async.return_value = []
+            airpods.receiver.store(1, -48, frame(0x2A, 0x44), time.time())
+            w.tick()
+            self.assertFalse(w.connected)
+            self.assertIsNone(w.estimate.level)
+            self.assertFalse(airpods.receiver.updated.is_set())
+
+    def test_pending_change_and_periodic_fallback(self):
+        w = self.w
+        w.received("windows", 70)
+        w.busy = True
+        airpods.receiver.store(1, -50, frame(0x2A, 0x76), time.time())
+        with patch.object(w, "poll") as poll:
+            w.tick()
+            poll.assert_not_called()
+            w.received("connected", None)
+            w.tick()
+            poll.assert_called_once_with(False)
+            airpods.receiver.clear()
+            w.next_scan = 0
+            w.tick()
+            self.assertEqual(poll.call_args.args, (True,))
 
     def test_retry_and_real_disconnect(self):
         w = self.w

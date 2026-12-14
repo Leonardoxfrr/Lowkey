@@ -36,7 +36,7 @@
 1. [Download **Lowkey.exe**](https://github.com/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/releases/latest/download/Lowkey.exe) and save it somewhere permanent. The GitHub source archives are for developers.
 2. Double-click **Lowkey.exe**. The first launch may take a few seconds. This release is unsigned, so Windows may show a publisher warning. The [release notes](https://github.com/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/releases/latest) include the SHA-256 checksum.
 3. Open your AirPods case near the PC and connect the earbuds to Windows. Their Bluetooth name must contain `AirPods Pro`.
-4. Select **Check now** or press **F5**. If the first reading takes a while, leave Lowkey open and briefly open the case again.
+4. Lowkey updates automatically, even in the system tray. If the first reading takes a while, briefly open the case again near your PC.
 
 Close the window to keep monitoring in the system tray. Click the headphone icon to reopen it. Right-click the icon and select **Quit** to stop monitoring.
 
@@ -56,7 +56,9 @@ The alert appears at the bottom right of your primary screen without taking keyb
 
 ## How the estimate works
 
-Lowkey listens for Bluetooth broadcasts, including the brief packets sent when you open the case. It checks the connection about every 30 seconds. When fresh data is missing, it runs an active scan on connection and every 10 minutes. Windows can also supply a single battery level.
+Lowkey listens for Bluetooth broadcasts, including the brief packets sent when you open the case. When the battery level, charging state or active earbud changes, Lowkey checks the connection and updates the display. Changes usually appear within a few seconds of receiving a packet. The time beside the data source shows when the reading was taken.
+
+Lowkey checks the connection about every 30 seconds and when you reopen the window. If fresh readings are missing, it runs an active scan when you connect and every 10 minutes after that. Windows can also supply a single battery level.
 
 - **Bluetooth** reports the earbuds in 10% steps. The active earbud with the lower charge determines the estimate. The case battery never counts toward listening time.
 - **Windows** means Windows supplied a combined reading. Individual levels may be unavailable.
@@ -69,7 +71,7 @@ With the default five-hour setting, 60% means roughly three hours. Calls, volume
 | What you see | What to try |
 | --- | --- |
 | **Waiting for AirPods** | Check the device name and make sure Windows shows the AirPods as connected. |
-| **No battery data** | Start Lowkey before opening the case, move the case closer and press **F5**. Some adapters receive audio but no usable battery packets. |
+| **No battery data** | With Lowkey running, open the case near your PC. Some adapters receive audio but no usable battery packets. |
 | **Multiple signals** | Move other AirPods away from the PC. Similar nearby pairs cannot always be distinguished. |
 | **No reading** under Case | Open the case near the PC. Missing case data does not prevent an earbud estimate. |
 | No EXE in the ZIP | Get **Lowkey.exe** from the [release assets](https://github.com/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/releases/latest). |

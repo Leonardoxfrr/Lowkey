@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PySide6.QtCore import (QPointF, QRectF, QSettings, QSize, Qt, QThreadPool, QTimer, Signal,
                             Slot)
-from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap, QShortcut
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout,
                                QLabel, QListView, QMenu, QPushButton,
@@ -158,7 +158,7 @@ class Window(QWidget):
         self.setWindowTitle(TITLE)
         self.setObjectName("main")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        self.setFixedSize(512, 520)
+        self.setFixedSize(512, 500)
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, False)
         self.settings = QSettings(str(settings_path()), QSettings.Format.IniFormat)
         if self.settings.contains("initial_percent"):
@@ -182,7 +182,7 @@ class Window(QWidget):
         self.tray_setup()
         self.result.connect(self.received)
         self.timer = QTimer(self)
-        self.timer.setInterval(5000)
+        self.timer.setInterval(1000)
         self.timer.timeout.connect(self.tick)
         QApplication.styleHints().colorSchemeChanged.connect(self.apply_theme)
 
@@ -191,16 +191,9 @@ class Window(QWidget):
         layout.setContentsMargins(24, 24, 24, 20)
         layout.setSpacing(20)
         self.connection = label("", "sub")
-        status = row(label("\ue702", "symbol"), self.connection, None)
+        status = row(label("AirPods Pro 2", "title"), None, label("\ue702", "symbol"), self.connection)
         status.setSpacing(4)
-        self.check = QPushButton("Check now")
-        self.check.setObjectName("primary")
-        self.check.setFixedSize(144, 40)
-        QShortcut("F5", self, activated=self.check.click)
-        self.check.setToolTip("Check battery level (F5)")
-        self.check.clicked.connect(lambda: self.poll(True))
-        layout.addLayout(row(column(label("AirPods Pro 2", "title"), status),
-                             None, self.check))
+        layout.addLayout(status)
 
         panel = QFrame()
         panel.setObjectName("panel")
@@ -329,19 +322,13 @@ class Window(QWidget):
             QListView::item, QMenu::item {{ height: 32px; padding: 0 12px; border-radius: 6px; }}
             QListView::item:selected, QMenu::item:selected {{ background: {accent}; color: {surface}; }}
             QPushButton:hover, QComboBox:hover {{ background: {hover}; border-color: {muted}; }}
-            QPushButton#primary {{ background: {ink}; color: {surface}; border-color: {ink}; }}
-            QPushButton#primary:hover {{ background: {accent}; border-color: {accent}; }}
             QPushButton:focus, QComboBox:focus {{ border: 2px solid {accent}; }}
-            QPushButton#primary:focus {{ border: 2px solid {accent}; }}
-            QPushButton:pressed, QPushButton#primary:pressed {{ background: {muted}; color: {surface}; }}
-            QPushButton#primary:disabled {{ background: {hover}; color: {muted}; border-color: {line}; }}
+            QPushButton:pressed {{ background: {muted}; color: {surface}; }}
         """)
         self.notice.setStyleSheet(self.styleSheet())
         self.notice_icon.setPixmap(self.windowIcon().pixmap(32, 32))
-        self.check.setIcon(app_icon(surface, "\ue72c"))
         self.test.setIcon(app_icon(ink, "\uea8f"))
-        for button in (self.check, self.test):
-            button.setIconSize(QSize(24, 18))
+        self.test.setIconSize(QSize(24, 18))
 
     def tray_setup(self):
         import winreg
@@ -354,7 +341,6 @@ class Window(QWidget):
         self.tray = QSystemTrayIcon(app_icon(LIGHT[2] if light_taskbar else DARK[2]), self)
         menu = QMenu(self)
         menu.addAction("Open", self.reopen)
-        menu.addAction("Check now", lambda: self.poll(True))
         menu.addSeparator()
         menu.addAction("Quit", QApplication.quit)
         self.tray.setContextMenu(menu)
@@ -373,6 +359,7 @@ class Window(QWidget):
         self.showNormal()
         self.raise_()
         self.activateWindow()
+        self.next_connection = 0
         self.tick()
 
     def closeEvent(self, event):
@@ -414,9 +401,12 @@ class Window(QWidget):
             self.status = "starting"
             self.next_scan = self.next_connection = 0
         self.last_tick = now
-        if not self.busy and (now >= self.next_connection or now >= self.next_scan):
+        # The one-second tick checks a memory flag, not the Bluetooth radio.
+        if not self.busy and (receiver.updated.is_set() or now >= self.next_connection
+                              or now >= self.next_scan):
             self.poll(now >= self.next_scan)
-        self.refresh()
+        else:
+            self.refresh()
 
     def poll(self, measure):
         if self.busy:
@@ -425,8 +415,6 @@ class Window(QWidget):
         self.measuring = measure
         self.scan_time = time.time()
         connected_at = self.connected_at
-        self.check.setEnabled(False)
-        self.check.setText("Checking…" if measure else "Check now")
         self.refresh()
 
         def run():
@@ -449,8 +437,6 @@ class Window(QWidget):
     def received(self, status, data):
         now = time.time()
         self.busy = False
-        self.check.setEnabled(True)
-        self.check.setText("Check now")
         if self.scan_time is None or not 0 <= now - self.scan_time <= PAUSE_SECONDS or status == "changed":
             # Ignore results from before sleep or a device switch.
             self.clear()
@@ -561,7 +547,7 @@ class Window(QWidget):
         if self.measuring and self.busy:
             schedule = "Checking battery level"
         elif self.connected:
-            schedule = f"Next check at {clock(self.next_scan)}"
+            schedule = "Updates automatically"
         else:
             schedule = "Checking for AirPods automatically"
         self.next_label.setText(schedule)

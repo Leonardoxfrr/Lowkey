@@ -65,6 +65,29 @@ class AirPodsTests(unittest.TestCase):
         radio.clear()
         self.assertFalse(radio.recent(23))
 
+    def test_change_flag_tracks_earbuds_case_and_signal_gaps(self):
+        radio = Receiver()
+        radio.store(1, -95, frame(0x2A, 0x55), 1)
+        radio.store(1, -50, b"unrelated", 2)
+        self.assertFalse(radio.updated.is_set())
+        for timestamp, status, buds, case in (
+            (3, 0x2A, 0x55, 0x0F), (4, 0x2A, 0x54, 0x0F),
+            (5, 0x75, 0x54, 0x38), (6, 0x75, 0x54, 0x39),
+            (7, 0x75, 0x54, 0x19),
+        ):
+            radio.store(1, -50, frame(status, buds, case), timestamp)
+            self.assertTrue(radio.updated.is_set())
+            radio.recent(timestamp)
+            self.assertFalse(radio.updated.is_set())
+        radio.store(1, -60, frame(0x75, 0x54, 0x19), 8)
+        radio.store(1, -55, frame(0x2A, 0x11), 4)
+        self.assertFalse(radio.updated.is_set())
+        self.assertEqual(radio.recent(8)[1].measured, 8)
+        radio.store(1, -50, frame(0x75, 0x54, 0x19), 20)
+        self.assertTrue(radio.updated.is_set())
+        radio.clear()
+        self.assertFalse(radio.updated.is_set())
+
     def test_windows_battery_fields(self):
         try:
             from winrt.system import box_uint8
