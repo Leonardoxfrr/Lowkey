@@ -6,13 +6,13 @@ import sys
 import time
 from pathlib import Path
 
-from PySide6.QtCore import (QPointF, QRectF, QSettings, QSize, Qt, QThreadPool, QTimer, Signal,
+from PySide6.QtCore import (QPointF, QRectF, QSettings, Qt, QThreadPool, QTimer, Signal,
                             Slot)
-from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout,
                                QLabel, QListView, QMenu, QPushButton,
-                               QSystemTrayIcon, QVBoxLayout, QWidget)
+                               QStyle, QStyleOptionButton, QSystemTrayIcon, QVBoxLayout, QWidget)
 
 from airpods import Estimate, INTERVAL, query, receiver
 
@@ -20,6 +20,7 @@ TITLE = "Lowkey"
 APP_ID = "Leonardoxfrr.Lowkey.AirPodsPro2"
 PAUSE_SECONDS = 90
 PARTS = ("Left", "Right", "Case")
+ALERT_TIMES = (60, 45, 30, 20, 15, 10, 5)
 CENTER = Qt.AlignmentFlag.AlignCenter
 LIGHT = ("#f3f5f5", "#fdfefe", "#192321", "#50605d", "#dce3e1", "#087453")
 DARK = ("#141718", "#202425", "#eff4f2", "#b4bfbc", "#383f3d", "#71dbb0")
@@ -56,22 +57,67 @@ def glyph(painter, rect, size, character):
     painter.drawText(rect, CENTER, character)
 
 
-def app_icon(color, character="\ue7f6"):
-    pix = QPixmap(64 if character == "\ue7f6" else 84, 64)
+def app_icon(color, level=None):
+    pix = QPixmap(64, 64)
     pix.fill(Qt.GlobalColor.transparent)
     with QPainter(pix) as p:
-        p.setPen(QColor(color))
-        glyph(p, QRectF(0, 0, 64, 64), 56, character)
+        if level is None:
+            p.setPen(QColor(color))
+            glyph(p, QRectF(0, 0, 64, 64), 56, "\ue7f6")
+        else:
+            # Fit 0 through 100 into a Windows notification icon at any DPI.
+            font = QFont("Segoe UI", 40, QFont.Weight.Bold)
+            path = QPainterPath()
+            path.addText(0, 0, font, str(level))
+            box = path.boundingRect()
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            p.translate(32, 32)
+            p.scale(min(60 / box.width(), 50 / box.height()), (42 if level == 100 else 50) / box.height())
+            p.translate(-box.center())
+            p.fillPath(path, QColor(color))
     return QIcon(pix)
 
 
-class TimeChoice(QComboBox):
-    """Keep native keyboard controls and focus behavior."""
+class AlertMenu(QMenu):
+    """Keep the menu open while selecting multiple times."""
+    def mouseReleaseEvent(self, event):
+        action = self.actionAt(event.position().toPoint())
+        if action and event.button() == Qt.MouseButton.LeftButton:
+            action.trigger()
+            return
+        super().mouseReleaseEvent(event)
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key.Key_Space and self.activeAction():
+            self.activeAction().trigger()
+            return
+        super().keyPressEvent(event)
+
+
+def chevron(widget):
+    with QPainter(widget) as p:
+        p.setPen(widget.palette().color(widget.foregroundRole()))
+        glyph(p, QRectF(widget.width() - 32, 0, 20, widget.height()), 14, "\ue70d")
+
+
+class TrayChoice(QComboBox):
     def paintEvent(self, event):
         super().paintEvent(event)
+        chevron(self)
+
+
+class AlertChoice(QPushButton):
+    def paintEvent(self, event):
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        option.text = ""
+        option.features &= ~QStyleOptionButton.ButtonFeature.HasMenu
         with QPainter(self) as p:
+            self.style().drawControl(QStyle.ControlElement.CE_PushButton, option, p, self)
             p.setPen(self.palette().color(self.foregroundRole()))
-            glyph(p, QRectF(self.width() - 32, 0, 20, self.height()), 14, "\ue70d")
+            p.drawText(self.rect().adjusted(13, 0, -34, 0),
+                       Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, self.text())
+        chevron(self)
 
 
 class Meter(QWidget):
@@ -158,12 +204,13 @@ class Window(QWidget):
         self.setWindowTitle(TITLE)
         self.setObjectName("main")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        self.setFixedSize(512, 500)
+        self.setFixedSize(512, 476)
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, False)
         self.settings = QSettings(str(settings_path()), QSettings.Format.IniFormat)
-        if self.settings.contains("initial_percent"):
-            self.settings.remove("initial_percent")
-            self.settings.sync()
+        for key in ("initial_percent", "full_charge_minutes"):
+            self.settings.remove(key)
+        self.settings.sync()
+        self.tray_key = None
         self.estimate = Estimate()
         self.status = "starting"
         self.reading = None
@@ -224,36 +271,43 @@ class Window(QWidget):
         summary.addWidget(self.detail)
         layout.addWidget(panel)
 
-        self.alert = TimeChoice()
-        self.capacity = TimeChoice()
-        for combo, name, key, values, default in (
-            (self.alert, "Alert me at", "alert_minutes", [10, 15, 20, 30, 45, 60], 30),
-            (self.capacity, "Full charge lasts", "full_charge_minutes", range(60, 481, 30), 300)
-        ):
-            combo.setAccessibleName(name)
-            combo.setFixedHeight(40)
-            combo.setView(QListView())
-            combo.setMaxVisibleItems(8)
-            combo.addItems([duration(value) for value in values])
-            for i, value in enumerate(values):
-                combo.setItemData(i, value)
-            stored = self.settings.value(key, str(default))
-            combo.setCurrentIndex(next((i for i, v in enumerate(values)
-                                        if str(v) == str(stored)), values.index(default)))
-            combo.currentIndexChanged.connect(self.configure)
-        options = row(column(label("Alert me at", "sub"), self.alert),
-                      column(label("Full charge lasts", "sub"), self.capacity))
+        self.tray_choice = TrayChoice()
+        self.tray_choice.setAccessibleName("Tray percentage")
+        self.tray_choice.setFixedHeight(40)
+        self.tray_choice.setView(QListView())
+        for name, key in (("Lowest active earbud", "auto"), ("Left earbud", "left"),
+                          ("Right earbud", "right"), ("Charging case", "case")):
+            self.tray_choice.addItem(name, key)
+        self.tray_choice.setCurrentIndex(max(0, self.tray_choice.findData(
+            self.settings.value("tray_source", "auto"))))
+        self.tray_choice.currentIndexChanged.connect(self.configure)
+
+        self.alert = AlertChoice()
+        self.alert.setFixedHeight(40)
+        self.alert_menu = AlertMenu(self.alert)
+        self.alert.setMenu(self.alert_menu)
+        stored = str(self.settings.value("alert_minutes", "30")).split()
+        chosen = [m for m in ALERT_TIMES if str(m) in stored]
+        if not chosen and stored != ["off"]:
+            chosen = [30]
+        for minutes in ALERT_TIMES:
+            action = self.alert_menu.addAction(f"{minutes} min")
+            action.setData(minutes)
+            action.setCheckable(True)
+            action.setChecked(minutes in chosen)
+            action.toggled.connect(self.configure)
+        self.alert_menu.aboutToShow.connect(
+            lambda: self.alert_menu.setFixedWidth(self.alert.width()))
+        options = row(column(label("Tray percentage", "sub"), self.tray_choice),
+                      column(label("Alert me at", "sub"), self.alert))
         options.setSpacing(16)
         options.setStretch(0, 1)
         options.setStretch(1, 1)
         layout.addLayout(options)
 
         self.next_label = label("", "schedule")
-        self.test = QPushButton("Test alert")
-        self.test.setFixedHeight(36)
-        self.test.clicked.connect(self.test_message)
-        self.foot = label("Close to keep running in the system tray", "small")
-        layout.addLayout(row(column(self.next_label, self.foot), None, self.test))
+        self.foot = label("Close to keep running in the tray", "small")
+        layout.addLayout(row(self.next_label, None, self.foot))
 
     def build_notice(self):
         flags = Qt.WindowType
@@ -302,7 +356,7 @@ class Window(QWidget):
             QLabel#value {{ font: 18px "Segoe UI Semibold"; min-height: 28px; }}
             QLabel#value[missing="true"] {{ color: {muted}; font: 14px "Segoe UI"; }}
             QLabel#noticeTitle {{ font: 16px "Segoe UI Semibold"; }}
-            QLabel#schedule {{ font: 14px "Segoe UI Semibold"; }}
+            QLabel#schedule {{ font: 12px "Segoe UI Semibold"; color: {muted}; }}
             QLabel#sub, QLabel#small {{ color: {muted}; font-size: 13px; }}
             QLabel#small {{ font-size: 12px; }}
             QLabel#symbol {{ color: {muted}; font: 14px "Segoe Fluent Icons"; }}
@@ -320,6 +374,7 @@ class Window(QWidget):
                 selection-color: {surface}; border: 1px solid {line}; padding: 4px;
             }}
             QListView::item, QMenu::item {{ height: 32px; padding: 0 12px; border-radius: 6px; }}
+            QMenu::item:checked {{ color: {accent}; font-weight: 600; }}
             QListView::item:selected, QMenu::item:selected {{ background: {accent}; color: {surface}; }}
             QPushButton:hover, QComboBox:hover {{ background: {hover}; border-color: {muted}; }}
             QPushButton:focus, QComboBox:focus {{ border: 2px solid {accent}; }}
@@ -327,10 +382,6 @@ class Window(QWidget):
         """)
         self.notice.setStyleSheet(self.styleSheet())
         self.notice_icon.setPixmap(self.windowIcon().pixmap(32, 32))
-        self.test.setIcon(app_icon(ink, "\uea8f"))
-        self.test.setIconSize(QSize(24, 18))
-
-    def tray_setup(self):
         import winreg
         try:
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
@@ -338,7 +389,12 @@ class Window(QWidget):
                 light_taskbar = winreg.QueryValueEx(key, "SystemUsesLightTheme")[0]
         except OSError:
             light_taskbar = False
-        self.tray = QSystemTrayIcon(app_icon(LIGHT[2] if light_taskbar else DARK[2]), self)
+        self.tray_color = LIGHT[2] if light_taskbar else DARK[2]
+        if hasattr(self, "tray"):
+            self.refresh()
+
+    def tray_setup(self):
+        self.tray = QSystemTrayIcon(app_icon(self.tray_color), self)
         menu = QMenu(self)
         menu.addAction("Open", self.reopen)
         menu.addSeparator()
@@ -357,6 +413,17 @@ class Window(QWidget):
 
     def reopen(self):
         self.showNormal()
+        if QApplication.platformName() == "windows":
+            # A hidden Windows launch can suppress the first show even though
+            # Qt considers the window visible. Reset Qt's state before retrying.
+            from ctypes import c_void_p, windll
+            if not windll.user32.IsWindowVisible(c_void_p(int(self.winId()))):
+                self.hide()
+                self.showNormal()
+        frame = self.frameGeometry()
+        if QApplication.screenAt(frame.center()) is None:
+            frame.moveCenter(QApplication.primaryScreen().availableGeometry().center())
+            self.move(frame.topLeft())
         self.raise_()
         self.activateWindow()
         self.next_connection = 0
@@ -370,17 +437,49 @@ class Window(QWidget):
             QApplication.quit()
 
     def configure(self):
-        self.estimate.full = self.capacity.currentData()
-        self.estimate.threshold = self.alert.currentData()
+        times = tuple(a.data() for a in self.alert_menu.actions() if a.isChecked())
+        summary = ", ".join(map(str, times)) + " min" if times else "Off"
+        self.alert.setText(summary if len(times) <= 4 else f"{len(times)} alerts")
+        self.alert.setToolTip(f"Time remaining: {summary}\nCheck multiple times or clear all to turn off.")
+        self.alert.setAccessibleName(f"Alert me at: {summary}")
         if hasattr(self, "tray"):
-            self.settings.setValue("alert_minutes", self.estimate.threshold)
-            self.settings.setValue("full_charge_minutes", self.estimate.full)
+            remaining = self.estimate.remaining(time.time())
+            if remaining is not None:
+                # Choosing a time already passed must not trigger a retroactive alert.
+                self.estimate.warned.update(m for m in times if m >= remaining
+                                            and m not in self.estimate.thresholds)
+            self.settings.setValue("alert_minutes", " ".join(map(str, times)) or "off")
+            self.settings.setValue("tray_source", self.tray_choice.currentData())
             self.settings.sync()
+        self.estimate.thresholds = times
+        if hasattr(self, "tray"):
             self.refresh()
 
-    def test_message(self):
-        self.notify("Lowkey test alert",
-                    f"Alert set for about {duration(self.estimate.threshold)} remaining")
+    def update_tray(self, headline, hint):
+        index = self.tray_choice.currentIndex() - 1
+        level = None
+        if index < 0:
+            if self.estimate.source in ("ble", "windows"):
+                level = self.meter.value
+        elif self.reading:
+            level = self.reading.levels[index]
+        key = (level, self.tray_color)
+        if key != self.tray_key:
+            self.tray_key = key
+            self.tray.setIcon(app_icon(self.tray_color, level))
+        title = TITLE if index < 0 else f"{TITLE} · {PARTS[index]}"
+        if level is not None:
+            title += f" · {level}%"
+        lines = [title, headline, hint]
+        if self.reading:
+            parts = []
+            for name, value, charging in zip(PARTS, self.reading.levels, self.reading.charging):
+                text = "–" if value is None else f"{value}%" + ("+" if charging else "")
+                parts.append(f"{name} {text}")
+            lines.insert(1, "   ".join(parts))
+        tooltip = "\n".join(lines)
+        if self.tray.toolTip() != tooltip:
+            self.tray.setToolTip(tooltip)
 
     def notify(self, title, message):
         self.notice.setWindowTitle(title)
@@ -502,7 +601,7 @@ class Window(QWidget):
         self.connection.setText(state)
         self.caption.setText("Estimated listening time" if left is not None else "Listening time")
         self.meter.value = None
-        self.meter.low = left is not None and left <= est.threshold
+        self.meter.low = left is not None and any(left <= m for m in est.thresholds)
         if left is not None:
             headline = duration(left) if left > 0 else "Battery almost empty"
             if projection:
@@ -549,9 +648,9 @@ class Window(QWidget):
         elif self.connected:
             schedule = "Updates automatically"
         else:
-            schedule = "Checking for AirPods automatically"
+            schedule = "Checking for AirPods"
         self.next_label.setText(schedule)
-        self.tray.setToolTip(f"{TITLE}\n{headline}\n{hint}")
+        self.update_tray(headline, hint)
         if left is not None and self.connected and not self.busy and est.needs_warning(now):
             message = f"About {duration(left)} of listening time left." if left > 0 else "Charge your AirPods now."
             if projection:
@@ -584,10 +683,11 @@ def main():
         window.reopen()
 
     server.newConnection.connect(show_existing)
-    if "--tray" not in sys.argv or not window.tray.isSystemTrayAvailable():
-        window.show()
     window.timer.start()
-    window.tick()
+    if "--tray" not in sys.argv or not window.tray.isSystemTrayAvailable():
+        window.reopen()
+    else:
+        window.tick()
     result = app.exec()
     # Let Windows finish any pending Bluetooth scan.
     QThreadPool.globalInstance().waitForDone()

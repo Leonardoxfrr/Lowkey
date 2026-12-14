@@ -286,19 +286,22 @@ async def query(measure: bool, connected_at=0):
 @dataclass
 class Estimate:
     full: int = 300
-    threshold: int = 30
+    thresholds: tuple[int, ...] = (30,)
     level: int | None = None
     source: str = ""
     starting: float = 0
     sample: float = 0
-    warned: bool = False
+    warned: set[int] = field(default_factory=set)
 
     def set_level(self, level, source, now):
         # An unchanged battery step must not restart the estimate.
         if self.level != level or level is None:
             self.starting = now
-            if level is None or level * self.full / 100 > self.threshold + 10:
-                self.warned = False
+            if level is None:
+                self.warned.clear()
+            elif self.level is not None and level > self.level:
+                # Rearm each alert separately after a meaningful recharge.
+                self.warned = {m for m in self.warned if level * self.full / 100 <= m + 10}
         self.level, self.source, self.sample = level, source, now
 
     def signal_lost(self, now):
@@ -327,7 +330,9 @@ class Estimate:
 
     def needs_warning(self, now):
         remaining = self.remaining(now)
-        if remaining is None or remaining > self.threshold or self.warned:
+        if remaining is None:
             return False
-        self.warned = True
-        return True
+        # A single coarse battery step may cross several thresholds at once.
+        due = {m for m in self.thresholds if remaining <= m} - self.warned
+        self.warned.update(due)
+        return bool(due)

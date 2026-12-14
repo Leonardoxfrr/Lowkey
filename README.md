@@ -38,17 +38,21 @@
 3. Open your AirPods case near the PC and connect the earbuds to Windows. Their Bluetooth name must contain `AirPods Pro`.
 4. Lowkey updates automatically, even in the system tray. If the first reading takes a while, briefly open the case again near your PC.
 
-Close the window to keep monitoring in the system tray. Click the headphone icon to reopen it. Right-click the icon and select **Quit** to stop monitoring.
+Close the window to keep monitoring in the system tray. Click the number or headphone icon to reopen Lowkey. You can also right-click it and choose **Open** or **Quit**. If the icon is behind the arrow, drag it next to the clock.
 
 **Updating** · Quit Lowkey from the tray, then replace the old EXE with the new one. Your preferences stay on this PC. If you used PodMinutes, quit it and remove its old startup shortcut before switching.
 
-## Set up your alert
+## Tray percentage and alerts
 
-| Setting | What to choose |
-| --- | --- |
-| **Alert me at** | How much listening time you want left when the alert appears. The default is 30 minutes. |
-| **Full charge lasts** | How long your earbuds usually last on a full charge. The default is 5 hours. |
-| **Test alert** | Preview the pop-up without changing your battery reading or alert threshold. |
+**Tray percentage** shows the lower charge of the active earbuds by default. If Windows only provides a combined percentage, Lowkey uses that instead. You can also select the left earbud, right earbud or charging case. A headphone icon means the selected reading is unavailable.
+
+Hover over the icon for the available levels and listening time. A plus sign marks a charging device. A dash means the reading is missing.
+
+**Alert me at** lets you check several times in one menu. Choose any combination of 60, 45, 30, 20, 15, 10 and 5 minutes. The default is 30 minutes. Clear all checks to turn off low-battery alerts. Changes are saved immediately.
+
+<img src="screenshots/alerts-menu.png" width="224" alt="Alert menu with 30, 15 and 5 minutes selected">
+
+Alerts follow estimated earbud time, even if you display the case percentage. If one reading crosses several selected times, Lowkey shows a single alert.
 
 <img src="screenshots/alert.png" width="406" alt="AirPods battery low alert showing about 30 minutes of listening time left">
 
@@ -64,7 +68,7 @@ Lowkey checks the connection about every 30 seconds and when you reopen the wind
 - **Windows** means Windows supplied a combined reading. Individual levels may be unavailable.
 - **Projected listening time** uses the last real measurement from the same connection. The percentage is the last measured value. The estimate counts down during playback pauses too.
 
-With the default five-hour setting, 60% means roughly three hours. Calls, volume and battery age can change the actual runtime. A disconnect, device switch or extended sleep clears the estimate. **Without a real reading, there is no countdown or low-battery alert.**
+Lowkey assumes five hours on a full charge, so 60% means roughly three hours. Calls, volume and battery age can change the actual runtime. A disconnect, device switch or extended sleep clears the estimate. **Without a real reading, there is no countdown or low-battery alert.**
 
 ## Troubleshooting
 
