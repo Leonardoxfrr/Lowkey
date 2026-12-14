@@ -1,6 +1,6 @@
-<h1 align="center">
-  <img src="screenshots/lowkey.png" width="42" align="absmiddle" alt=""> Lowkey
-</h1>
+<p align="center">
+  <img src="screenshots/lowkey-banner.png" width="100%" alt="Lowkey – AirPods Pro 2 battery monitor for Windows">
+</p>
 
 <p align="center">
   <strong>AirPods Pro 2 battery monitor for Windows</strong><br>
