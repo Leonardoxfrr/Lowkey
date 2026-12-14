@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+*.ini
+*.ini.*
+*.lnk
+*.log
+.env
+.env.*
+*.pem
+*.key
+.idea/
+.vscode/
+Thumbs.db
