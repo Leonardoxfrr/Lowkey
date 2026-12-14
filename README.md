@@ -1,8 +1,8 @@
-# Lowkey
+# Lowkey – AirPods Pro 2 Battery Monitor for Windows
 
 **How much listening time do your AirPods have left?** Lowkey reads your AirPods Pro 2 battery on Windows, estimates the time left and warns you when you have about 30 minutes remaining.
 
-**[Download Lowkey.exe for Windows x64](https://github.com/Leonardoxfrr/Lowkey/releases/latest/download/Lowkey.exe)** · [Release notes and checksum](https://github.com/Leonardoxfrr/Lowkey/releases/latest) · [Troubleshooting](#troubleshooting)
+**[Download Lowkey.exe for Windows x64](https://github.com/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/releases/latest/download/Lowkey.exe)** · [Release notes and checksum](https://github.com/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/releases/latest) · [Troubleshooting](#troubleshooting)
 
 One file. No Python installation or administrator access required.
 
@@ -56,7 +56,7 @@ With the default five-hour setting, 60% means roughly three hours. Calls, volume
 | **No battery data** | Start Lowkey before opening the case, move the case closer and press **F5**. Some adapters receive audio but no usable battery packets. |
 | **Multiple signals** | Move other AirPods away from the PC. Similar nearby pairs cannot always be distinguished. |
 | **No reading** under Case | Open the case near the PC. Missing case data does not prevent an earbud estimate. |
-| No EXE in the ZIP | Get **Lowkey.exe** from the [release assets](https://github.com/Leonardoxfrr/Lowkey/releases/latest). |
+| No EXE in the ZIP | Get **Lowkey.exe** from the [release assets](https://github.com/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/releases/latest). |
 
 ## Start with Windows (optional)
 
@@ -74,7 +74,7 @@ Battery readings and device addresses stay in memory. The EXE stores your two pr
 
 ## Run from source or build the EXE
 
-Only developers need [Python 3.12 for Windows x64](https://www.python.org/downloads/release/python-31210/) with the Python launcher. Extract the [source ZIP](https://github.com/Leonardoxfrr/Lowkey/archive/refs/heads/main.zip) and double-click **Start.cmd**. It installs dependencies in `.venv` on first launch. The source version keeps `settings.ini` beside the script.
+Only developers need [Python 3.12 for Windows x64](https://www.python.org/downloads/release/python-31210/) with the Python launcher. Extract the [source ZIP](https://github.com/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/archive/refs/heads/main.zip) and double-click **Start.cmd**. It installs dependencies in `.venv` on first launch. The source version keeps `settings.ini` beside the script.
 
 To run the tests and create `dist\Lowkey.exe`, open PowerShell in the source folder. The tests simulate Windows devices and radio packets.
 
@@ -86,6 +86,6 @@ To run the tests and create `dist\Lowkey.exe`, open PowerShell in the source fol
 
 ## Credits and dependencies
 
-The Windows build includes Python, Bleak, PyWinRT and Qt for Python. See [third-party notices](https://github.com/Leonardoxfrr/Lowkey/releases/latest/download/THIRD-PARTY-NOTICES.txt) for licenses and source links. To use a modified Qt library, install your compatible PySide6 and Shiboken6 builds into the build environment and rerun the PyInstaller command.
+The Windows build includes Python, Bleak, PyWinRT and Qt for Python. See [third-party notices](https://github.com/Leonardoxfrr/Lowkey-AirPods-Battery-Monitor-for-Windows/releases/latest/download/THIRD-PARTY-NOTICES.txt) for licenses and source links. To use a modified Qt library, install your compatible PySide6 and Shiboken6 builds into the build environment and rerun the PyInstaller command.
 
 The decoder draws on the [AirPods BLE message format](https://github.com/f-fritz/ha-airpods-bridge#how-the-decoding-works) and [PodDeck field notes](https://mrtz.app/work/poddeck/). Lowkey is an independent project and is not affiliated with Apple.
