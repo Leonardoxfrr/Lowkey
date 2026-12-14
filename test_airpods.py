@@ -140,6 +140,34 @@ class AirPodsTests(unittest.TestCase):
         timer.set_level(0, "ble", 800)
         self.assertTrue(timer.needs_warning(800))
 
+    def test_multiple_alerts_and_recharge(self):
+        timer = Estimate(thresholds=(30, 15, 5))
+        timer.set_level(10, "ble", 10)
+        for seconds in (0, 900, 1500):
+            now = seconds + 10
+            timer.set_level(10, "ble", now)
+            self.assertTrue(timer.needs_warning(now))
+            self.assertFalse(timer.needs_warning(now + 1))
+        self.assertEqual(timer.warned, {30, 15, 5})
+        timer.set_level(50, "ble", 1800)
+        self.assertFalse(timer.warned)
+        timer.set_level(10, "ble", 2000)
+        self.assertTrue(timer.needs_warning(2000))
+
+    def test_skipped_levels_produce_one_alert_and_off_stays_quiet(self):
+        timer = Estimate(thresholds=(60, 30, 15, 5))
+        timer.set_level(2, "windows", 10)
+        self.assertTrue(timer.needs_warning(10))
+        self.assertEqual(timer.warned, {60, 30, 15})
+        self.assertFalse(timer.needs_warning(11))
+        timer.signal_lost(12)
+        self.assertTrue(timer.needs_warning(311))
+        timer.set_level(None, "", 400)
+        self.assertFalse(timer.warned)
+        timer.thresholds = ()
+        timer.set_level(0, "ble", 401)
+        self.assertFalse(timer.needs_warning(401))
+
     def test_no_assumption_without_measurement(self):
         timer = Estimate()
         for minutes in (0, 10, 270, 300, 360):
